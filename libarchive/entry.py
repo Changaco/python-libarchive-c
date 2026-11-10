@@ -91,6 +91,8 @@ class ArchiveEntry:
         """
         if header_codec:
             self.header_codec = header_codec
+        if 'filetype' in attributes:
+            self.filetype = attributes.pop('filetype')
         for name, value in attributes.items():
             setattr(self, name, value)
 
@@ -362,10 +364,16 @@ class ArchiveEntry:
     def linkpath(self, value):
         if not isinstance(value, bytes):
             value = value.encode(self.header_codec)
-        if self.header_codec == 'utf-8':
-            ffi.entry_update_link_utf8(self._entry_p, value)
+        if self.issym:
+            if self.header_codec == 'utf-8':
+                ffi.entry_update_symlink_utf8(self._entry_p, value)
+            else:
+                ffi.entry_copy_symlink(self._entry_p, value)
         else:
-            ffi.entry_copy_link(self._entry_p, value)
+            if self.header_codec == 'utf-8':
+                ffi.entry_update_hardlink_utf8(self._entry_p, value)
+            else:
+                ffi.entry_copy_hardlink(self._entry_p, value)
 
     # aliases for compatibility with the standard `tarfile` module
     path = property(pathname.fget, pathname.fset, doc="alias of pathname")
