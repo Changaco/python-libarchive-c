@@ -3,7 +3,7 @@ import tarfile
 
 import pytest
 
-from libarchive import custom_writer
+from libarchive import custom_writer, memory_reader
 from libarchive.entry import ArchiveEntry, FileType
 
 
@@ -40,6 +40,23 @@ def test_symlink_attributes_in_reverse_order():
     assert entry.issym
     assert not entry.islnk
     assert entry.linkpath == 'target'
+
+
+@pytest.mark.parametrize('codec', ['utf-8', 'latin-1'])
+@pytest.mark.parametrize('link_type', [tarfile.SYMTYPE, tarfile.LNKTYPE])
+def test_existing_link_target(codec, link_type):
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode='w') as archive:
+        info = tarfile.TarInfo('link')
+        info.type = link_type
+        info.linkname = 'original'
+        archive.addfile(info)
+    with memory_reader(stream.getvalue(), header_codec=codec) as archive:
+        entry = next(iter(archive))
+        entry.linkpath = 'replacement'
+        assert entry.linkpath == 'replacement'
+        assert entry.issym == (link_type == tarfile.SYMTYPE)
+        assert entry.islnk == (link_type == tarfile.LNKTYPE)
 
 
 @pytest.mark.parametrize('format_name', ['ustar', 'gnutar'])
