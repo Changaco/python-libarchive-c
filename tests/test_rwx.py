@@ -194,12 +194,12 @@ def test_symlinks(tmpdir):
 
     os.symlink('empty', 'symlink-to-empty')
     os.symlink('unreadable', 'symlink-to-unreadable')
+    os.symlink('unreadable', 'symlink-to-unreadable-physical')
 
     with libarchive.file_writer('archive.tar', 'gnutar') as archive:
         archive.add_files('symlink-to-empty', symlink_mode='hybrid')
-        with pytest.raises(libarchive.ArchiveError):
-            archive.add_files('symlink-to-unreadable', symlink_mode='logical')
-        archive.add_files('symlink-to-unreadable', symlink_mode='physical')
+        archive.add_files('symlink-to-unreadable', symlink_mode='logical')
+        archive.add_files('symlink-to-unreadable-physical', symlink_mode='physical')
 
     with libarchive.file_reader('archive.tar') as archive:
         entries = iter(archive)
@@ -209,5 +209,9 @@ def test_symlinks(tmpdir):
         assert e1.size == 0
         e2 = next(entries)
         assert e2.pathname == 'symlink-to-unreadable'
-        assert e2.issym
-        assert e2.linkpath == 'unreadable'
+        assert not e2.issym
+        assert not e2.linkpath
+        e3 = next(entries)
+        assert e3.pathname == 'symlink-to-unreadable-physical'
+        assert e3.issym
+        assert e3.linkpath == 'unreadable'
