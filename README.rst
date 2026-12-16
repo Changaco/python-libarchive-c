@@ -22,6 +22,16 @@ but we won't accept big changes.
 libarchive
 ----------
 
+python-libarchive-c requires the C ``libarchive`` shared library to be installed on your system. By default it loads the path in the ``LIBARCHIVE`` environment variable if set, or searches for the library using ``ctypes.util.find_library('archive')``.
+
+On Windows, ``ctypes.util.find_library('archive')`` only searches ``PATH`` for ``archive.dll``. If your ``libarchive`` DLL has a different name (such as ``libarchive.dll`` or ``libarchive-13.dll``) or is not on ``PATH``, set the ``LIBARCHIVE`` environment variable to the full path of a DLL matching your Python architecture (32-bit or 64-bit), with any required dependency DLLs in the same directory or registered via ``os.add_dll_directory()``::
+
+    set LIBARCHIVE=C:\path\to\libarchive.dll
+
+In PowerShell::
+
+    $env:LIBARCHIVE = "C:\path\to\libarchive.dll"
+
 python-libarchive-c may not work properly with obsolete versions of libarchive such as the ones included in MacOS. In that case you can install a recent version of libarchive (e.g. with ``brew install libarchive`` on MacOS) and use the ``LIBARCHIVE`` environment variable to point python-libarchive-c to it::
 
     export LIBARCHIVE=/usr/local/Cellar/libarchive/3.3.3/lib/libarchive.13.dylib
