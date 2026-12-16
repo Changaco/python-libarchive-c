@@ -23,6 +23,12 @@ logger = logging.getLogger('libarchive')
 page_size = mmap.PAGESIZE
 
 libarchive_path = os.environ.get('LIBARCHIVE') or find_library('archive')
+if not libarchive_path:
+    raise OSError(
+        "Unable to locate the libarchive shared library. "
+        "Install libarchive or set the LIBARCHIVE environment variable "
+        "to its path."
+    )
 libarchive = ctypes.cdll.LoadLibrary(libarchive_path)
 
 

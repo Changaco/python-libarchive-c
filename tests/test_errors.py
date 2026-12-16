@@ -1,4 +1,7 @@
 from errno import ENOENT
+import os
+import subprocess
+import sys
 
 import pytest
 
@@ -38,3 +41,22 @@ def test_error_string_decoding(monkeypatch):
     monkeypatch.setattr(ffi, 'error_string', lambda *_: '\xe9'.encode('utf8'))
     r = ffi._error_string(None)
     assert isinstance(r, bytes)
+
+
+def test_missing_libarchive_error():
+    env = os.environ.copy()
+    env.pop('LIBARCHIVE', None)
+    code = (
+        'import ctypes.util; '
+        'ctypes.util.find_library = lambda name: None; '
+        'import libarchive'
+    )
+    proc = subprocess.run(
+        [sys.executable, '-c', code],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode != 0
+    assert 'OSError:' in proc.stderr
+    assert 'LIBARCHIVE' in proc.stderr
